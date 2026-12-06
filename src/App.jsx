@@ -50,28 +50,22 @@ function StoreChrome() {
     navigate(`/products${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ''}`);
     setSearchOpen(false);
   };
-  const announcement =
-    localize(store?.settings?.navigation?.announcement, i18n.language) || t('announcement');
-  const name = localize(store?.settings?.store?.name, i18n.language) || 'Form & Field';
+  const announcement = localize(store?.settings?.navigation?.announcement, i18n.language);
+  const name = localize(store?.settings?.store?.name, i18n.language) || t('shop');
+  const brandMark = Array.from(name.trim())[0]?.toLocaleUpperCase() || 'S';
   return (
     <>
-      <div className="announcement-bar">
-        <span>{announcement}</span>
-        <span className="announcement-bar__right">
-          FREE DELIVERY ON SELECT ORDERS <span>✳</span>
-        </span>
-      </div>
+      {announcement && <div className="announcement-bar">{announcement}</div>}
       <header className="store-header">
         <button className="icon-button menu-toggle" onClick={() => setMenuOpen(true)} aria-label={t('menu')}>
           <span />
           <span />
         </button>
         <Link to="/" className="store-brand">
-          <span className="brand-mark">S</span>
-          <span>
-            {name}
-            <small>OBJECTS FOR LIVING</small>
+          <span className="brand-mark" aria-hidden="true">
+            {brandMark}
           </span>
+          <span>{name}</span>
         </Link>
         <nav className="store-nav" aria-label="Main navigation">
           <NavLink to="/products">{t('shop')}</NavLink>
@@ -127,11 +121,10 @@ function StoreChrome() {
           <nav className="mobile-menu" aria-label={t('menu')} onClick={(event) => event.stopPropagation()}>
             <div className="mobile-menu__top">
               <Link to="/" className="store-brand" onClick={() => setMenuOpen(false)}>
-                <span className="brand-mark">S</span>
-                <span>
-                  {name}
-                  <small>OBJECTS FOR LIVING</small>
+                <span className="brand-mark" aria-hidden="true">
+                  {brandMark}
                 </span>
+                <span>{name}</span>
               </Link>
               <button className="icon-button" onClick={() => setMenuOpen(false)} aria-label={t('close')}>
                 <X size={19} />
@@ -163,15 +156,13 @@ function StoreChrome() {
         <div className="store-footer__main">
           <div>
             <Link to="/" className="store-brand store-brand--footer">
-              <span className="brand-mark">S</span>
-              <span>
-                {name}
-                <small>OBJECTS FOR LIVING</small>
+              <span className="brand-mark" aria-hidden="true">
+                {brandMark}
               </span>
+              <span>{name}</span>
             </Link>
             <p className="store-footer__description">
-              {localize(store?.settings?.store?.description, i18n.language) ||
-                'A thoughtful collection of useful, beautiful things for everyday life.'}
+              {localize(store?.settings?.store?.description, i18n.language) || t('footerDescription')}
             </p>
           </div>
           <div className="store-footer__links">
@@ -196,7 +187,7 @@ function StoreChrome() {
               <a href={`tel:${store.settings.contact.phone}`}>{store.settings.contact.phone}</a>
             )}
             <Link to="/track-order">
-              Order care <ArrowRight size={14} />
+              {t('trackOrder')} <ArrowRight size={14} />
             </Link>
           </div>
         </div>
@@ -204,8 +195,8 @@ function StoreChrome() {
           <span>
             © {new Date().getFullYear()} {name}
           </span>
-          <span>MADE WITH CARE · BUILT TO LAST</span>
-          <span>EN / AR</span>
+          <span>{t('footerNote')}</span>
+          <span>{i18n.language === 'ar' ? 'AR / EN' : 'EN / AR'}</span>
         </div>
       </footer>
     </>

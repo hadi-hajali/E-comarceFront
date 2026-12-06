@@ -53,13 +53,11 @@ export function HomePage() {
   }, []);
   const firstHero = home?.sections?.find((section) => section.type === 'hero');
   const heroTitle =
-    localize(firstHero?.content?.headline || firstHero?.title, i18n.language) ||
-    localize(store?.settings?.store?.name, i18n.language) ||
-    'The everyday edit';
+    localize(firstHero?.content?.headline || firstHero?.title, i18n.language) || t('heroHeading');
   const heroCopy =
     localize(firstHero?.content?.body, i18n.language) ||
     localize(store?.settings?.store?.description, i18n.language) ||
-    'Objects with purpose. Pieces made to feel at home in your life.';
+    t('heroDescription');
   const sections = home?.sections || [];
   const defaultLayout = sections.length === 0;
   const includes = (type) => defaultLayout || sections.some((section) => section.type === type);
@@ -97,19 +95,15 @@ export function HomePage() {
       </section>
     );
   };
-  const heroImage = imageUrl(firstHero?.content?.image_url);
+  const heroImage = imageUrl(firstHero?.content?.image_url) || '/images/store-hero.png';
 
   return (
     <main>
       {(defaultLayout || firstHero) && (
         <section className="hero">
-          <div className="hero__eyebrow">
-            <span className="eyebrow-dot" />
-            {t('announcement')}
-          </div>
           <div className="hero__copy">
             <p className="eyebrow">
-              {localize(store?.settings?.store?.name, i18n.language) || 'A considered collection'}
+              {localize(store?.settings?.store?.name, i18n.language) || t('collectionLabel')}
             </p>
             <h1>{heroTitle}</h1>
             <p className="hero__description">{heroCopy}</p>
@@ -127,19 +121,7 @@ export function HomePage() {
                 <div className="hero__shape hero__shape--three" />
               </>
             )}
-            <span className="hero__caption">01 / MADE FOR LIVING</span>
-            <span className="hero__stamp">
-              ESSENTIALS
-              <br />
-              WITH INTENTION
-            </span>
-          </div>
-          <div className="hero__foot">
-            <span>01—04</span>
-            <span className="hero__scroll">
-              {t('newArrivals')} <ArrowDown size={14} />
-            </span>
-            <span>CURATED FOR YOU</span>
+            <span className="hero__caption">{t('collectionLabel')}</span>
           </div>
         </section>
       )}
@@ -207,15 +189,7 @@ export function HomePage() {
         !home?.categories?.length &&
         !sections.length && (
           <section className="section">
-            <EmptyState
-              title={t('emptyTitle')}
-              hint="Your catalog will appear here once products are added in Store admin."
-              action={
-                <Link className="button button--outline" to="/admin/login">
-                  {t('admin')}
-                </Link>
-              }
-            />
+            <EmptyState title={t('emptyTitle')} hint={t('homeEmptyHint')} />
           </section>
         )}
       <section className="promise-strip">
@@ -304,122 +278,146 @@ export function ProductsPage() {
     event.preventDefault();
     setFilter('q', query.trim());
   };
+  const productCount = Number(result.meta?.total ?? result.data?.length ?? 0);
+  const activeFilters = ['q', 'category', 'brand', 'min_price', 'max_price', 'available', 'discounted'];
+  const emptyCatalog =
+    !loading && !error && productCount === 0 && !activeFilters.some((key) => params.get(key));
 
   return (
     <main className="page-shell">
       <div className="page-title-row">
         <div>
-          <p className="eyebrow">THE COMPLETE EDIT</p>
+          <p className="eyebrow">{t('catalogEyebrow')}</p>
           <h1>{t('allProducts')}</h1>
-          <p className="muted">{result.meta?.total ?? result.data?.length ?? 0} pieces to explore</p>
+          <p className="muted">
+            {productCount} {t('products')}
+          </p>
         </div>
-        <form className="catalog-search" onSubmit={submitSearch}>
-          <Search size={18} />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t('search')}
-            aria-label={t('search')}
-          />
-          <button className="icon-button" aria-label={t('search')}>
-            <ArrowRight size={17} />
-          </button>
-        </form>
-      </div>
-      <div className="catalog-layout">
-        <aside className="filter-panel">
-          <div className="filter-panel__heading">
-            <span>{t('filter')}</span>
-            <button className="text-button" type="button" onClick={() => setParams(new URLSearchParams())}>
-              {t('clear')}
+        {!emptyCatalog && (
+          <form className="catalog-search" onSubmit={submitSearch}>
+            <Search size={18} />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t('search')}
+              aria-label={t('search')}
+            />
+            <button className="icon-button" aria-label={t('search')}>
+              <ArrowRight size={17} />
             </button>
-          </div>
-          <label className="field-label" htmlFor="category-filter">
-            {t('category')}
-          </label>
-          <select
-            id="category-filter"
-            value={params.get('category') || ''}
-            onChange={(event) => setFilter('category', event.target.value)}
-          >
-            <option value="">{t('allProducts')}</option>
-            {(store?.categories || []).map((category) => (
-              <option value={category.slug} key={category.id}>
-                {localize(category.name, i18n.language)}
-              </option>
-            ))}
-          </select>
-          <label className="field-label" htmlFor="brand-filter">
-            {t('brand')}
-          </label>
-          <select
-            id="brand-filter"
-            value={params.get('brand') || ''}
-            onChange={(event) => setFilter('brand', event.target.value)}
-          >
-            <option value="">{t('allProducts')}</option>
-            {(store?.brands || []).map((brand) => (
-              <option value={brand.slug} key={brand.id}>
-                {localize(brand.name, i18n.language)}
-              </option>
-            ))}
-          </select>
-          <p className="field-label">{t('price')}</p>
-          <div className="filter-price">
-            <input
-              aria-label={`${t('price')} min`}
-              type="number"
-              min="0"
-              placeholder="Min"
-              value={params.get('min_price') || ''}
-              onChange={(event) => setFilter('min_price', event.target.value)}
-            />
-            <span>—</span>
-            <input
-              aria-label={`${t('price')} max`}
-              type="number"
-              min="0"
-              placeholder="Max"
-              value={params.get('max_price') || ''}
-              onChange={(event) => setFilter('max_price', event.target.value)}
-            />
-          </div>
-          <label className="check-row">
-            <input
-              type="checkbox"
-              checked={params.get('available') === '1'}
-              onChange={(event) => setFilter('available', event.target.checked ? '1' : '')}
-            />
-            <span>{t('inStock')}</span>
-          </label>
-          <label className="check-row">
-            <input
-              type="checkbox"
-              checked={params.get('discounted') === '1'}
-              onChange={(event) => setFilter('discounted', event.target.checked ? '1' : '')}
-            />
-            <span>{t('discounted')}</span>
-          </label>
-        </aside>
-        <section className="catalog-results">
-          <div className="catalog-toolbar">
-            <span>
-              {result.meta?.total ?? 0} {t('products')}
-            </span>
-            <label>
-              <span>{t('sort')}</span>
-              <select
-                value={params.get('sort') || 'newest'}
-                onChange={(event) => setFilter('sort', event.target.value)}
-              >
-                <option value="newest">{t('newest')}</option>
-                <option value="price_asc">{t('priceLow')}</option>
-                <option value="price_desc">{t('priceHigh')}</option>
-                <option value="featured">{t('featured')}</option>
-              </select>
+          </form>
+        )}
+      </div>
+      <div className={`catalog-layout ${emptyCatalog ? 'catalog-layout--empty' : ''}`}>
+        {!emptyCatalog && (
+          <aside className="filter-panel">
+            <div className="filter-panel__heading">
+              <span>{t('filter')}</span>
+              <button className="text-button" type="button" onClick={() => setParams(new URLSearchParams())}>
+                {t('clear')}
+              </button>
+            </div>
+            <label className="field-label" htmlFor="category-filter">
+              {t('category')}
             </label>
-          </div>
-          {error ? (
+            <select
+              id="category-filter"
+              value={params.get('category') || ''}
+              onChange={(event) => setFilter('category', event.target.value)}
+            >
+              <option value="">{t('all')}</option>
+              {(store?.categories || []).map((category) => (
+                <option value={category.slug} key={category.id}>
+                  {localize(category.name, i18n.language)}
+                </option>
+              ))}
+            </select>
+            <label className="field-label" htmlFor="brand-filter">
+              {t('brand')}
+            </label>
+            <select
+              id="brand-filter"
+              value={params.get('brand') || ''}
+              onChange={(event) => setFilter('brand', event.target.value)}
+            >
+              <option value="">{t('all')}</option>
+              {(store?.brands || []).map((brand) => (
+                <option value={brand.slug} key={brand.id}>
+                  {localize(brand.name, i18n.language)}
+                </option>
+              ))}
+            </select>
+            <p className="field-label">{t('price')}</p>
+            <div className="filter-price">
+              <input
+                aria-label={`${t('price')} min`}
+                type="number"
+                min="0"
+                placeholder="Min"
+                value={params.get('min_price') || ''}
+                onChange={(event) => setFilter('min_price', event.target.value)}
+              />
+              <span>—</span>
+              <input
+                aria-label={`${t('price')} max`}
+                type="number"
+                min="0"
+                placeholder="Max"
+                value={params.get('max_price') || ''}
+                onChange={(event) => setFilter('max_price', event.target.value)}
+              />
+            </div>
+            <label className="check-row">
+              <input
+                type="checkbox"
+                checked={params.get('available') === '1'}
+                onChange={(event) => setFilter('available', event.target.checked ? '1' : '')}
+              />
+              <span>{t('inStock')}</span>
+            </label>
+            <label className="check-row">
+              <input
+                type="checkbox"
+                checked={params.get('discounted') === '1'}
+                onChange={(event) => setFilter('discounted', event.target.checked ? '1' : '')}
+              />
+              <span>{t('discounted')}</span>
+            </label>
+          </aside>
+        )}
+        <section className="catalog-results">
+          {!emptyCatalog && (
+            <div className="catalog-toolbar">
+              <span>
+                {result.meta?.total ?? 0} {t('products')}
+              </span>
+              <label>
+                <span>{t('sort')}</span>
+                <select
+                  value={params.get('sort') || 'newest'}
+                  onChange={(event) => setFilter('sort', event.target.value)}
+                >
+                  <option value="newest">{t('newest')}</option>
+                  <option value="price_asc">{t('priceLow')}</option>
+                  <option value="price_desc">{t('priceHigh')}</option>
+                  <option value="featured">{t('featured')}</option>
+                </select>
+              </label>
+            </div>
+          )}
+          {emptyCatalog ? (
+            <div className="collection-empty">
+              <div className="collection-empty__visual" aria-hidden="true" />
+              <div className="collection-empty__content">
+                <p className="eyebrow">{t('collectionLabel')}</p>
+                <h2>{t('emptyCatalogTitle')}</h2>
+                <p>{t('emptyCatalogHint')}</p>
+                <Link className="button button--outline" to="/">
+                  {t('home')}
+                </Link>
+              </div>
+            </div>
+          ) : error ? (
             <EmptyState
               title={error}
               action={
